@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Roblox Quiz – Schleifen (Anfänger)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+* { box-sizing: border-box; font-family: system-ui, sans-serif; }
+body { margin: 0; background: #f4f4f4; display: flex; justify-content: center; }
+.app {
+  background: white; max-width: 900px; width: 100%;
+  margin: 12px; padding: 12px; border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+h1 { text-align: center; font-size: 18px; margin: 6px 0 10px; }
+.score { text-align: right; font-size: 12px; color: #555; margin-bottom: 6px; }
+.category { font-weight: bold; font-size: 12px; margin-bottom: 4px; color:#444; }
+.question { font-weight: 650; margin-bottom: 6px; }
+pre {
+  background: #1e1e1e; color: #fff; padding: 10px;
+  border-radius: 8px; font-size: 12px; overflow-x: auto;
+  margin: 8px 0;
+}
+.answers { display: grid; gap: 6px; margin-top: 6px; }
+.answer {
+  border: 1px solid #ccc; border-radius: 8px;
+  padding: 8px; background: #fafafa; cursor: pointer;
+}
+.answer:hover { background:#f0f0f0; }
+.answer.correct { background: #d4edda; border-color: #28a745; }
+.answer.wrong { background: #f8d7da; border-color: #dc3545; }
+.answer.disabled { pointer-events: none; opacity: 0.98; }
+.feedback { margin-top: 6px; font-weight: bold; min-height: 18px; }
+.explain { margin-top: 4px; font-size: 12px; color: #555; min-height: 16px; }
+.controls { margin-top: 10px; display: flex; justify-content: space-between; font-size: 12px; align-items:center; gap:8px; flex-wrap:wrap; }
+button {
+  padding: 6px 10px; border: none; border-radius: 8px;
+  background: #007bff; color: white; cursor: pointer;
+}
+button:hover { background: #0062cc; }
+.hintBtn{
+  background: transparent; border: 1px solid #ccc; color:#222;
+}
+.hintBtn:hover{ background:#efefef; }
+.hint {
+  display:none;
+  margin-top: 6px; padding: 8px;
+  border-left: 3px solid #007bff;
+  background:#f5f7ff; border-radius: 8px;
+  font-size: 12px; color:#333;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <h1>Roblox Quiz – Schleifen (Anfänger)</h1>
+  <div class="score" id="score">Punkte: 0</div>
+
+  <div class="category" id="category"></div>
+  <div class="question" id="question"></div>
+
+  <pre id="code" style="display:none;"><code id="codeText"></code></pre>
+
+  <button class="hintBtn" id="hintBtn" style="display:none;">Hinweis anzeigen</button>
+  <div class="hint" id="hint"></div>
+
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback"></div>
+  <div class="explain" id="explain"></div>
+
+  <div class="controls">
+    <div id="progress"></div>
+    <button onclick="next()">Nächste Frage</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+  Roblox/Luau – Schleifenquiz für absolute Anfänger*innen
+  Themen:
+  - for i = 1, n do
+  - while BEDINGUNG do
+  - repeat ... until
+  - Endlosschleifen & wie man sie vermeidet
+  - Zählen/hoch/runter, typische Fehler
+========================================================= */
+
+const questions = [
+  // 1
+  {cat:"Grundidee", q:"Was ist eine Schleife?", code:"",
+   a:["Code, der sich wiederholt","Ein Fehler","Ein Part","Ein Sound"], c:0,
+   hint:"Schleife = wiederholen.",
+   exp:"Eine Schleife führt denselben Code mehrmals aus."
+  },
+  // 2
+  {cat:"for-Schleife", q:"Wie oft läuft diese Schleife?", code:"for i = 1, 3 do\n  print(\"Hi\")\nend",
+   a:["1 Mal","2 Mal","3 Mal","Unendlich"], c:2,
+   hint:"i nimmt die Werte 1, 2, 3 an.",
+   exp:"Von 1 bis 3 sind es 3 Durchgänge."
+  },
+  // 3
+  {cat:"for-Schleife", q:"Welche Zahlen werden ausgegeben?", code:"for i = 2, 4 do\n  print(i)\nend",
+   a:["1, 2, 3, 4","2, 3, 4","3, 4","Nur 4"], c:1,
+   hint:"Start = 2, Ende = 4.",
+   exp:"i zählt 2 → 3 → 4."
+  },
+  // 4
+  {cat:"for-Schleife", q:"Was ist hier die Zählvariable?", code:"for i = 1, 5 do\n  print(i)\nend",
+   a:["for","print","i","5"], c:2,
+   hint:"Die Variable ist der Name, der zählt.",
+   exp:"i ist die Zählvariable."
+  },
+  // 5
+  {cat:"for-Schleife", q:"Wie oft wird \"Hallo\" ausgegeben?", code:"for i = 1, 5 do\n  print(\"Hallo\")\nend",
+   a:["1 Mal","3 Mal","5 Mal","10 Mal"], c:2,
+   hint:"Von 1 bis 5 sind 5 Schritte.",
+   exp:"Die Schleife läuft 5 Durchgänge."
+  },
+  // 6
+  {cat:"while-Schleife", q:"Wann läuft eine while-Schleife?", code:"while bedingung do\n  -- Code\nend",
+   a:["Solange die Bedingung wahr ist","Nur einmal","Nie","Nur wenn man klickt"], c:0,
+   hint:"while = solange.",
+   exp:"Die Schleife läuft so lange, wie die Bedingung true ist."
+  },
+  // 7
+  {cat:"while-Schleife", q:"Wie oft wird hier gezählt?", code:"local i = 1\nwhile i <= 3 do\n  print(i)\n  i = i + 1\nend",
+   a:["2 Mal","3 Mal","4 Mal","Unendlich"], c:1,
+   hint:"i wird jedes Mal um 1 größer.",
+   exp:"i = 1, 2, 3 → dann endet es."
+  },
+  // 8
+  {cat:"while-Schleife", q:"Was passiert hier?", code:"local x = 3\nwhile x > 0 do\n  print(x)\n  x = x - 1\nend",
+   a:["Es wird 3, 2, 1 ausgegeben","Es wird 1, 2, 3 ausgegeben","Es passiert nichts","Unendlich"], c:0,
+   hint:"x wird kleiner.",
+   exp:"Es zählt runter: 3 → 2 → 1."
+  },
+  // 9
+  {cat:"Endlosschleife", q:"Warum ist das hier gefährlich?", code:"while true do\n  print(\"läuft\")\nend",
+   a:["Weil es nie stoppt","Weil es immer Fehler macht","Weil print verboten ist","Weil i fehlt"], c:0,
+   hint:"true bleibt immer true.",
+   exp:"Ohne Pause/Abbruch läuft es endlos."
+  },
+  // 10
+  {cat:"Endlosschleife", q:"Welche Zeile kann helfen, damit Roblox nicht einfriert?", code:"while true do\n  -- Code\n  ?\nend",
+   a:["wait(1)","print(1)","local a = 1","end"], c:0,
+   hint:"Eine kleine Pause hilft.",
+   exp:"wait(1) macht eine Pause in der Schleife."
+  },
+  // 11
+  {cat:"wait", q:"Was macht wait(0.5)?", code:"wait(0.5)",
+   a:["Wartet eine halbe Sekunde","Wartet 5 Sekunden","Stoppt das Spiel","Löscht Variablen"], c:0,
+   hint:"0.5 = eine halbe Sekunde.",
+   exp:"wait pausiert das Script für die Zeit."
+  },
+  // 12
+  {cat:"repeat-until", q:"Wann stoppt repeat ... until?", code:"repeat\n  print(\"Hi\")\nuntil x == 3",
+   a:["Wenn die Bedingung wahr wird","Wenn die Bedingung falsch ist","Sofort","Nie"], c:0,
+   hint:"until = bis.",
+   exp:"repeat läuft, bis die Bedingung true ist."
+  },
+  // 13
+  {cat:"repeat-until", q:"Was ist anders als bei while?", code:"repeat\n  print(\"Start\")\nuntil fertig == true",
+   a:["Es läuft mindestens 1 Mal","Es läuft nie","Es braucht kein end","Es läuft nur am Server"], c:0,
+   hint:"repeat macht erst, dann prüft es.",
+   exp:"repeat führt den Code zuerst aus und prüft dann."
+  },
+  // 14
+  {cat:"Typischer Fehler", q:"Warum läuft das hier unendlich?", code:"local i = 1\nwhile i <= 3 do\n  print(i)\nend",
+   a:["i wird nie verändert","print ist falsch","<= ist verboten","end fehlt"], c:0,
+   hint:"i bleibt immer 1.",
+   exp:"Ohne i = i + 1 bleibt die Bedingung immer wahr."
+  },
+  // 15
+  {cat:"Typischer Fehler", q:"Welche Zeile fehlt, damit es NICHT unendlich läuft?", code:"local i = 1\nwhile i <= 3 do\n  print(i)\n  -- fehlt\nend",
+   a:["i = i + 1","i == i + 1","local i = 1","print(\"end\")"], c:0,
+   hint:"i muss größer werden.",
+   exp:"Mit i = i + 1 endet die Schleife nach 3."
+  },
+  // 16
+  {cat:"for Schrittweite", q:"Was macht diese Schleife?", code:"for i = 1, 5, 2 do\n  print(i)\nend",
+   a:["Gibt 1, 2, 3, 4, 5 aus","Gibt 1, 3, 5 aus","Gibt 2, 4 aus","Unendlich"], c:1,
+   hint:"Schrittweite 2 heißt: jedes Mal +2.",
+   exp:"i: 1 → 3 → 5"
+  },
+  // 17
+  {cat:"for Schrittweite", q:"Welche Zahlen werden ausgegeben?", code:"for i = 10, 6, -2 do\n  print(i)\nend",
+   a:["10, 8, 6","10, 9, 8, 7, 6","6, 8, 10","10, 6"], c:0,
+   hint:"-2 heißt: runterzählen.",
+   exp:"10 → 8 → 6"
+  },
+  // 18
+  {cat:"Schleifen & Listen", q:"Warum sind Schleifen nützlich?", code:"",
+   a:["Um viele Dinge automatisch zu wiederholen","Um Robux zu bekommen","Um den Chat zu öffnen","Um Parts zu löschen ohne Code"], c:0,
+   hint:"Wiederholen spart Arbeit.",
+   exp:"Man kann z.B. 10 Parts ändern, ohne 10-mal denselben Code zu schreiben."
+  },
+  // 19
+  {cat:"for in Roblox", q:"Was macht diese Schleife?", code:"for i = 1, 3 do\n  print(\"Part\")\nend",
+   a:["Schreibt \"Part\" 3 Mal","Schreibt \"Part\" 1 Mal","Schreibt i","Stoppt Roblox"], c:0,
+   hint:"3 Durchgänge.",
+   exp:"print(\"Part\") wird 3-mal ausgeführt."
+  },
+  // 20
+  {cat:"Bedingung lesen", q:"Wann endet diese Schleife?", code:"local t = 0\nwhile t < 5 do\n  t = t + 1\nend",
+   a:["Wenn t 5 ist","Wenn t 0 ist","Wenn t 4 ist","Nie"], c:0,
+   hint:"t wird größer bis 5.",
+   exp:"Bei t = 5 ist t < 5 falsch, dann stoppt es."
+  },
+  // 21
+  {cat:"repeat-until", q:"Wie oft läuft das mindestens?", code:"repeat\n  print(\"X\")\nuntil true",
+   a:["0 Mal","1 Mal","2 Mal","Unendlich"], c:1,
+   hint:"repeat läuft immer zuerst einmal.",
+   exp:"Es läuft einmal und stoppt sofort, weil until true."
+  },
+  // 22
+  {cat:"repeat-until", q:"Was wird ausgegeben?", code:"local x = 1\nrepeat\n  print(x)\n  x = x + 1\nuntil x == 4",
+   a:["1, 2, 3","1, 2, 3, 4","2, 3, 4","Nur 1"], c:0,
+   hint:"Es stoppt, sobald x 4 wird (nach dem Hochzählen).",
+   exp:"Es druckt 1, 2, 3. Danach wird x 4 und es stoppt."
+  },
+  // 23
+  {cat:"while/for", q:"Welche Schleife ist syntaktisch korrekt?", code:"",
+   a:["while true do ... end","while (true) ...","while do true end","while true end do"], c:0,
+   hint:"while BEDINGUNG do ... end",
+   exp:"In Luau: while BEDINGUNG do ... end"
+  },
+  // 24
+  {cat:"for", q:"Welche for-Schleife ist korrekt?", code:"",
+   a:["for i = 1, 5 do ... end","for (i=1; i<=5; i++)","for i in 1..5","for i = 1 to 5"], c:0,
+   hint:"Luau-Syntax ist kurz.",
+   exp:"Richtig ist: for i = 1, 5 do ... end"
+  },
+  // 25
+  {cat:"Denkfehler", q:"Was ist hier falsch?", code:"for i = 1, 3 do\nprint(i)",
+   a:["end fehlt","for ist falsch","print ist verboten","i ist verboten"], c:0,
+   hint:"Jede for-Schleife braucht end.",
+   exp:"Ohne end ist der Code nicht vollständig."
+  }
+];
+
+/* ===== Quiz-Logik ===== */
+let idx = 0;
+let score = 0;
+let done = false;
+let currentCorrect = 0;
+let hintVisible = false;
+
+const qEl = document.getElementById("question");
+const aEl = document.getElementById("answers");
+const fEl = document.getElementById("feedback");
+const eEl = document.getElementById("explain");
+const cEl = document.getElementById("category");
+const sEl = document.getElementById("score");
+const pEl = document.getElementById("progress");
+const codeBox = document.getElementById("code");
+const codeText = document.getElementById("codeText");
+const hintBtn = document.getElementById("hintBtn");
+const hintEl = document.getElementById("hint");
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function show(){
+  const q = questions[idx];
+  cEl.textContent = "Thema: " + q.cat;
+  qEl.textContent = q.q;
+
+  // Codeblock
+  if(q.code && q.code.trim() !== ""){
+    codeBox.style.display = "block";
+    codeText.textContent = q.code;
+  } else {
+    codeBox.style.display = "none";
+    codeText.textContent = "";
+  }
+
+  // Hinweis
+  hintVisible = false;
+  if(q.hint){
+    hintBtn.style.display = "inline-block";
+    hintBtn.textContent = "Hinweis anzeigen";
+    hintEl.style.display = "none";
+    hintEl.textContent = q.hint;
+  } else {
+    hintBtn.style.display = "none";
+    hintEl.style.display = "none";
+    hintEl.textContent = "";
+  }
+
+  aEl.innerHTML = "";
+  fEl.textContent = "";
+  eEl.textContent = "";
+  done = false;
+
+  const order = shuffle([0,1,2,3]);
+  currentCorrect = order.indexOf(q.c);
+
+  order.forEach((orig, shown)=>{
+    const b = document.createElement("div");
+    b.className = "answer";
+    b.textContent = q.a[orig];
+    b.onclick = () => answer(shown, b);
+    aEl.appendChild(b);
+  });
+
+  pEl.textContent = `Frage ${idx+1} von ${questions.length}`;
+  sEl.textContent = "Punkte: " + score;
+}
+
+function answer(n,b){
+  if(done) return;
+  done = true;
+
+  [...aEl.children].forEach((x,j)=>{
+    x.classList.add("disabled");
+    if(j === currentCorrect) x.classList.add("correct");
+  });
+
+  const q = questions[idx];
+  if(n === currentCorrect){
+    score++;
+    fEl.textContent = "Richtig!";
+  } else {
+    b.classList.add("wrong");
+    fEl.textContent = "Falsch.";
+  }
+  if(q.exp) eEl.textContent = q.exp;
+  sEl.textContent = "Punkte: " + score;
+}
+
+function next(){
+  idx++;
+  if(idx >= questions.length){
+    idx = 0;
+    score = 0;
+  }
+  show();
+}
+
+hintBtn.onclick = () => {
+  if(!hintEl.textContent) return;
+  hintVisible = !hintVisible;
+  hintEl.style.display = hintVisible ? "block" : "none";
+  hintBtn.textContent = hintVisible ? "Hinweis ausblenden" : "Hinweis anzeigen";
+};
+
+show();
+</script>
+</body>
+</html>
